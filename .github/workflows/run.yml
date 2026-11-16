@@ -1,0 +1,43 @@
+name: meta-ads-bot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # leads, har 30 min
+    - cron: "0 */6 * * *"    # insights + alerts, har 6 ghante
+    - cron: "30 3 * * *"     # daily report, 9:00 AM IST
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "leads / insights / report"
+        required: true
+        default: "insights"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          AD_ACCOUNT_ID: ${{ secrets.AD_ACCOUNT_ID }}
+          PAGE_ID: ${{ secrets.PAGE_ID }}
+          FORM_ID: ${{ secrets.FORM_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ github.event.inputs.mode }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then MODE="$INPUT_MODE"
+          elif [ "$SCHEDULE" = "*/30 * * * *" ]; then MODE=leads
+          elif [ "$SCHEDULE" = "0 */6 * * *" ]; then MODE=insights
+          else MODE=report; fi
+          python main.py "$MODE"
