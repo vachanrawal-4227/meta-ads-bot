@@ -9,7 +9,7 @@ def check(rows_7d, status, spend_today):
     for r in rows_7d:
         if status.get(r["ad_id"], "ACTIVE") != "ACTIVE":
             continue
-        n = r["ad_name"]
+        n = f'{r["campaign_name"]} / {r["ad_name"]}'
         if r["leads"] == 0 and r["spend"] >= NO_LEAD_SPEND:
             out.append(("nolead", r["ad_id"],
                         f"Ad '{n}': Rs {r['spend']:.0f} spend, 0 lead. Pause karna chahiye? (Ads Manager mein aap karo)"))

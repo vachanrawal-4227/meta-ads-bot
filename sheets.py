@@ -5,9 +5,9 @@ from config import req
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
-LEADS_H = ["lead_id", "created_time", "name", "phone", "email", "answers",
+LEADS_H = ["lead_id", "created_time", "campaign", "ad", "name", "phone", "email", "answers",
            "score", "reason", "called", "qualified", "notes"]
-INSIGHTS_H = ["snapshot_time", "ad_id", "ad_name", "spend", "impressions", "ctr",
+INSIGHTS_H = ["snapshot_time", "ad_id", "campaign_name", "ad_name", "spend", "impressions", "ctr",
               "cpc", "frequency", "leads", "cpl", "status"]
 ALERTS_H = ["key", "time", "message"]
 REPORTS_H = ["time", "report"]

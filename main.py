@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 from datetime import datetime, timezone, timedelta
 from config import req
@@ -13,6 +14,23 @@ def norm_phone(p):
     return d[-10:] if d else ""
 
 
+def get_form_ids():
+    """Page ke saare lead forms (naye campaigns ke bhi). Na mile to FORM_ID secret (comma separated) use hota hai."""
+    ids = []
+    try:
+        ids = meta_api.list_forms(req("META_TOKEN"), req("PAGE_ID"))
+    except Exception as e:
+        print(f"Forms auto-list nahi hui, FORM_ID use karunga: {str(e)[:200]}")
+    for x in os.environ.get("FORM_ID", "").split(","):
+        x = x.strip()
+        if x and x != "0":
+            ids.append(x)
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        raise SystemExit("Koi lead form nahi mila. FORM_ID secret set karo.")
+    return ids
+
+
 def run_leads(sh):
     ws = tab(sh, "Leads", LEADS_H)
     rows = ws.get_all_records()
@@ -20,7 +38,10 @@ def run_leads(sh):
     seen_phones = {norm_phone(r["phone"]) for r in rows if r["phone"]}
     now = datetime.now(timezone.utc)
 
-    for lead in meta_api.fetch_leads(req("META_TOKEN"), req("PAGE_ID"), req("FORM_ID")):
+    all_leads = []
+    for fid in get_form_ids():
+        all_leads += meta_api.fetch_leads(req("META_TOKEN"), req("PAGE_ID"), fid)
+    for lead in sorted(all_leads, key=lambda x: x["created_time"]):
         if lead["id"] in seen_ids:
             continue
         ph = norm_phone(lead["phone"])
@@ -31,7 +52,7 @@ def run_leads(sh):
                 score, reason = score_lead(lead)
             except Exception as e:
                 score, reason = "UNSCORED", f"Scoring error: {type(e).__name__}"
-        append(ws, [lead["id"], lead["created_time"], lead["name"], lead["phone"], lead["email"],
+        append(ws, [lead["id"], lead["created_time"], lead["campaign"], lead["ad"], lead["name"], lead["phone"], lead["email"],
                     json.dumps(lead["answers"], ensure_ascii=False), score, reason, "", "", ""])
         seen_ids.add(lead["id"])
         if ph:
@@ -51,7 +72,7 @@ def run_insights(sh):
 
     ws = tab(sh, "Insights", INSIGHTS_H)
     for r in d7:
-        append(ws, [ts, r["ad_id"], r["ad_name"], r["spend"], r["impressions"], r["ctr"],
+        append(ws, [ts, r["ad_id"], r["campaign_name"], r["ad_name"], r["spend"], r["impressions"], r["ctr"],
                     r["cpc"], r["frequency"], r["leads"], r["cpl"], status.get(r["ad_id"], "")])
 
     aws = tab(sh, "Alerts", ALERTS_H)

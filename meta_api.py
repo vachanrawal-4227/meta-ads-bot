@@ -41,15 +41,24 @@ def get_page_token(token, page_id):
         return token
 
 
+def list_forms(token, page_id):
+    ptoken = get_page_token(token, page_id)
+    return [f["id"] for f in _paginate(f"{page_id}/leadgen_forms", ptoken,
+                                       {"fields": "id,name", "limit": 100})]
+
+
 def fetch_leads(token, page_id, form_id):
     ptoken = get_page_token(token, page_id)
     out = []
     for item in _paginate(f"{form_id}/leads", ptoken,
-                          {"fields": "id,created_time,field_data", "limit": 100}):
+                          {"fields": "id,created_time,field_data,campaign_name,ad_name",
+                           "limit": 100}):
         answers = {f["name"]: ", ".join(f.get("values", [])) for f in item.get("field_data", [])}
         out.append({
             "id": item["id"],
             "created_time": item["created_time"],
+            "campaign": item.get("campaign_name", ""),
+            "ad": item.get("ad_name", ""),
             "name": _pick(answers, ["full_name", "name"]),
             "phone": _pick(answers, ["phone"]),
             "email": _pick(answers, ["email"]),
@@ -65,7 +74,7 @@ def _lead_count(actions):
 
 def fetch_insights(token, account_id, preset):
     acc = account_id.replace("act_", "")
-    fields = "ad_id,ad_name,adset_name,spend,impressions,reach,ctr,cpc,frequency,actions"
+    fields = "ad_id,ad_name,campaign_name,adset_name,spend,impressions,reach,ctr,cpc,frequency,actions"
     rows = []
     for r in _paginate(f"act_{acc}/insights", token,
                        {"level": "ad", "fields": fields, "date_preset": preset, "limit": 200}):
@@ -74,6 +83,7 @@ def fetch_insights(token, account_id, preset):
         rows.append({
             "ad_id": r["ad_id"],
             "ad_name": r.get("ad_name", ""),
+            "campaign_name": r.get("campaign_name", ""),
             "spend": spend,
             "impressions": int(r.get("impressions", 0)),
             "ctr": float(r.get("ctr", 0)),
